@@ -1,0 +1,141 @@
+###############################################################################
+# Golf Cart Audio System - Systemd Service File
+#
+# This service manages the Golf Cart Audio Controller with 5.1 surround sound.
+# It ensures the audio system starts automatically on boot and restarts on
+# failure for maximum reliability.
+#
+# Installation:
+#   sudo cp systemd/golfcart-audio.service /etc/systemd/system/
+#   sudo systemctl daemon-reload
+#   sudo systemctl enable golfcart-audio
+#   sudo systemctl start golfcart-audio
+#
+# Management:
+#   sudo systemctl status golfcart-audio    # Check status
+#   sudo systemctl stop golfcart-audio      # Stop service
+#   sudo systemctl restart golfcart-audio   # Restart service
+#   sudo journalctl -u golfcart-audio -f    # View logs
+###############################################################################
+
+[Unit]
+# Service description and documentation
+Description=Golf Cart Audio System with 5.1 Surround
+Documentation=https://github.com/JBlevins52736/pi-golf-cart-controller
+
+# Start after network and sound systems are available
+# network.target: Ensures network is up (for API server)
+# sound.target: Ensures ALSA/PulseAudio is initialized
+After=network.target sound.target
+
+# Declares a dependency on sound system (soft requirement)
+# Service will start even if sound.target fails, but will wait for it
+Wants=sound.target
+
+[Service]
+# Service execution type
+# simple: Process runs in foreground (does not fork)
+Type=simple
+
+# User and group to run as
+# IMPORTANT: User must be in 'audio' and 'gpio' groups
+User=pi
+Group=audio
+
+# Add user to supplementary groups for GPIO and audio access
+SupplementaryGroups=gpio audio
+
+# Working directory for the application
+# All relative paths in the code will be relative to this directory
+WorkingDirectory=/home/pi/pi-golf-cart-controller
+
+# Command to execute
+# Uses absolute path to python3 and main.py for reliability
+ExecStart=/usr/bin/python3 /home/pi/pi-golf-cart-controller/src/main.py
+
+# Environment variables
+# PYTHONUNBUFFERED: Disable Python output buffering for immediate logs
+Environment="PYTHONUNBUFFERED=1"
+
+# SDL_AUDIODRIVER: Force pygame to use ALSA backend
+Environment="SDL_AUDIODRIVER=alsa"
+
+# AUDIODEV: Specify audio device (hw:1,0 = USB card 1, device 0)
+Environment="AUDIODEV=hw:1,0"
+
+# HOME: Ensure home directory is set correctly
+Environment="HOME=/home/pi"
+
+# DEV_MODE: Set to False for production (uses real GPIO)
+Environment="DEV_MODE=False"
+
+# Restart policy
+# always: Restart service after it exits, regardless of exit code
+Restart=always
+
+# RestartSec: Wait 10 seconds before restarting
+# This prevents rapid restart loops if there's a persistent error
+RestartSec=10
+
+# Maximum restart attempts in a time window
+# If service fails 5 times in 30 seconds, systemd will give up
+StartLimitBurst=5
+StartLimitIntervalSec=30
+
+# Logging configuration
+# StandardOutput: Send stdout to systemd journal
+StandardOutput=journal
+
+# StandardError: Send stderr to systemd journal
+StandardError=journal
+
+# Log identifier in journal (makes filtering easier)
+SyslogIdentifier=golfcart-audio
+
+# Resource limits (optional, but recommended)
+# Nice: Set CPU priority (-20 to 19, lower = higher priority)
+# -10 gives slightly higher priority for audio processing
+Nice=-10
+
+# CPUQuota: Limit CPU usage to 50% of one core
+# Prevents audio system from consuming all CPU
+CPUQuota=50%
+
+# MemoryLimit: Limit memory usage to 512MB
+# Audio caching may use memory, but shouldn't exceed this
+MemoryLimit=512M
+
+# Security hardening (optional)
+# Prevents service from modifying system files
+# Comment out if you need to write to system directories
+# ProtectSystem=strict
+# ProtectHome=read-only
+
+[Install]
+# Target to enable service for
+# multi-user.target: Normal system startup (non-graphical)
+WantedBy=multi-user.target
+
+###############################################################################
+# NOTES:
+#
+# 1. User must be in correct groups:
+#    sudo usermod -a -G audio,gpio pi
+#
+# 2. Log out and back in after adding groups
+#
+# 3. View logs in real-time:
+#    sudo journalctl -u golfcart-audio -f
+#
+# 4. Filter logs by priority:
+#    sudo journalctl -u golfcart-audio -p err
+#
+# 5. View last 50 log entries:
+#    sudo journalctl -u golfcart-audio -n 50
+#
+# 6. Check if service is enabled:
+#    systemctl is-enabled golfcart-audio
+#
+# 7. Check service dependencies:
+#    systemctl list-dependencies golfcart-audio
+###############################################################################

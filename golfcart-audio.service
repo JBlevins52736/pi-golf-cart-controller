@@ -1,0 +1,25 @@
+[Unit]
+Description=Golf Cart Audio Controller
+After=network.target sound.target
+
+[Service]
+Type=simple
+User=pi
+WorkingDirectory=/home/pi/pi-golf-cart-controller
+ExecStart=/usr/bin/python3 /home/pi/pi-golf-cart-controller/src/main.py
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+
+# Environment
+Environment="PYTHONUNBUFFERED=1"
+Environment="DEV_MODE=False"
+
+# Resource limits
+Nice=-10
+CPUQuota=50%
+MemoryLimit=512M
+
+[Install]
+WantedBy=multi-user.target

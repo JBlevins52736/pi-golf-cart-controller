@@ -1,0 +1,44 @@
+# Golf Cart Audio Controller - Python Dependencies
+# Installation: pip install -r requirements.txt
+
+###############################################################################
+# Web Framework - Flask REST API
+###############################################################################
+Flask==3.0.0          # Lightweight web framework for REST API server
+Flask-CORS==4.0.0     # Cross-Origin Resource Sharing for web browser access
+Werkzeug==3.0.1       # WSGI utility library (Flask dependency)
+
+###############################################################################
+# GPIO Control - Raspberry Pi Hardware
+###############################################################################
+# RPi.GPIO - Raspberry Pi GPIO library for button inputs
+# NOTE: Only works on Raspberry Pi. Automatically mocked on dev machines.
+RPi.GPIO==0.7.1
+
+###############################################################################
+# Audio & Multimedia
+###############################################################################
+pygame==2.5.2         # Multi-channel audio mixing and playback
+numpy==1.24.3         # Numerical computing (test tone generation)
+
+###############################################################################
+# Audio Control (Optional Backends)
+###############################################################################
+pulsectl==23.5.0      # PulseAudio control (optional backend)
+pyalsaaudio==0.10.0   # ALSA audio control (hardware volume fallback)
+
+###############################################################################
+# Configuration & Utilities
+###############################################################################
+python-dotenv==1.0.0  # Environment variable management from .env files
+
+###############################################################################
+# Development & Testing (uncomment for development)
+###############################################################################
+pytest==7.4.3         # Testing framework
+pytest-mock==3.11.1   # Mocking plugin for hardware simulation
+pytest-cov==4.1.0     # Code coverage measurement
+
+# Optional dev tools (uncomment if needed):
+# black==23.12.0      # Code formatter
+# flake8==6.1.0       # Code linter
