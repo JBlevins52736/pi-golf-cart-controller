@@ -1,36 +1,74 @@
-# Quick Start Guide 🚀
+# 🚀 Quick Start Guide
+## Golf Cart Audio Controller
 
-Get your Golf Cart Audio Controller up and running in minutes!
+Get up and running in minutes!
 
-## Prerequisites
+---
 
-- Raspberry Pi 3/4/5 with Raspbian/Raspberry Pi OS
-- USB 5.1 surround sound card
-- 8 push buttons
-- Speakers (5.1 setup)
-- Internet connection (for setup)
+## 📱 Development/Testing (Windows/Mac/Linux)
 
-## 5-Minute Setup
+Perfect for testing the software before Raspberry Pi deployment!
 
-### 1. Clone Repository
+### 1. Install Dependencies
+
+**Windows:**
+```bash
+scripts\INSTALL_DEPENDENCIES.cmd
+```
+
+**Linux/Mac:**
+```bash
+chmod +x scripts/install_dependencies.sh
+./scripts/install_dependencies.sh
+```
+
+### 2. Generate Test Audio
+
+```bash
+python3 scripts/generate_test_audio.py
+```
+
+### 3. Run Application
+
+**Windows:**
+```bash
+scripts\RUN_APPLICATION.cmd
+```
+
+**Linux/Mac:**
+```bash
+python3 src/main.py
+```
+
+### 4. Open Web Interface
+
+Open your browser to: **http://localhost:5000**
+
+You can now test the GUI with your computer speakers! 🎵
+
+---
+
+## 🍓 Raspberry Pi Deployment
+
+### Quick Install (One Command)
+
 ```bash
 cd ~
-git clone https://github.com/yourusername/pi-golf-cart-controller.git
+git clone https://github.com/YOUR_USERNAME/pi-golf-cart-controller.git
 cd pi-golf-cart-controller
+chmod +x scripts/install_pi2.sh
+./scripts/install_pi2.sh
 ```
 
-### 2. Run Setup Script
-```bash
-chmod +x setup.sh
-./setup.sh
-```
+The installer will:
+- ✅ Update system packages
+- ✅ Install all dependencies
+- ✅ Configure audio hardware
+- ✅ Setup GPIO access
+- ✅ Generate test audio files
+- ✅ Run verification tests
 
-This will:
-- Update system packages
-- Install dependencies
-- Create virtual environment
-- Configure ALSA for USB sound card
-- Create necessary directories
+**Reboot after installation!**
 
 ### 3. Add Audio Files
 

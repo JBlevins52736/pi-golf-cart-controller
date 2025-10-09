@@ -77,7 +77,8 @@ NETWORK = {
 # =============================================================================
 
 # Base directory (project root)
-BASE_DIR = Path('/home/pi/pi-golf-cart-controller')
+# Auto-detect based on this file's location
+BASE_DIR = Path(__file__).parent.parent
 
 # Audio files directory structure
 AUDIO_DIR = BASE_DIR / 'audio'

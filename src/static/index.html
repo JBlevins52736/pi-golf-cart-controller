@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Golf Cart Audio Controller</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            padding: 30px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 10px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .status-item {
+            background: #f0f0f0;
+            padding: 10px 20px;
+            border-radius: 8px;
+        }
+
+        .status-item span {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .panel {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .panel h2 {
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #667eea;
+        }
+
+        .mode-buttons {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .btn {
+            padding: 15px 20px;
+            border: none;
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+        }
+
+        .btn-eco {
+            background: #27ae60;
+            color: white;
+        }
+
+        .btn-sport {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .btn-party {
+            background: #f39c12;
+            color: white;
+        }
+
+        .btn-boost {
+            background: #9b59b6;
+            color: white;
+            grid-column: span 3;
+        }
+
+        .btn.active {
+            box-shadow: 0 0 20px rgba(0,0,0,0.5);
+            transform: scale(1.05);
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-danger {
+            background: #e74c3c;
+            color: white;
+        }
+
+        .volume-control {
+            margin: 20px 0;
+        }
+
+        .volume-control label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: bold;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 8px;
+            border-radius: 5px;
+            background: #ddd;
+            outline: none;
+            -webkit-appearance: none;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: #667eea;
+            cursor: pointer;
+        }
+
+        .value-display {
+            text-align: center;
+            margin-top: 5px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .music-controls {
+            display: grid;
+            gap: 10px;
+        }
+
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 15px 25px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 1000;
+        }
+
+        .notification.show {
+            display: block;
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .balance-fade-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .grid {
+                grid-template-columns: 1fr;
+            }
+            .balance-fade-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🏌️ Golf Cart Audio Controller</h1>
+            <div class="status-bar">
+                <div class="status-item">Mode: <span id="currentMode">ECO</span></div>
+                <div class="status-item">Volume: <span id="currentVolume">70%</span></div>
+                <div class="status-item">Boost: <span id="boostStatus">OFF</span></div>
+                <div class="status-item">Music: <span id="musicStatus">Stopped</span></div>
+            </div>
+        </div>
+
+        <div class="grid">
+            <!-- Mode Control -->
+            <div class="panel">
+                <h2>🎮 Mode Control</h2>
+                <div class="mode-buttons">
+                    <button class="btn btn-eco" onclick="setMode('eco')">ECO</button>
+                    <button class="btn btn-sport" onclick="setMode('sport')">SPORT</button>
+                    <button class="btn btn-party" onclick="setMode('party')">PARTY</button>
+                    <button class="btn btn-boost" onclick="toggleBoost()">⚡ BOOST</button>
+                </div>
+            </div>
+
+            <!-- Volume Control -->
+            <div class="panel">
+                <h2>🔊 Volume Control</h2>
+                <div class="volume-control">
+                    <label>Master Volume</label>
+                    <input type="range" min="0" max="100" value="70" id="masterVolume" oninput="updateVolume('master', this.value)">
+                    <div class="value-display"><span id="masterVolumeValue">70</span>%</div>
+                </div>
+                <div class="volume-control">
+                    <label>Music Volume</label>
+                    <input type="range" min="0" max="100" value="30" id="musicVolume" oninput="updateVolume('music', this.value)">
+                    <div class="value-display"><span id="musicVolumeValue">30</span>%</div>
+                </div>
+                <div class="volume-control">
+                    <label>SFX Volume</label>
+                    <input type="range" min="0" max="100" value="50" id="sfxVolume" oninput="updateVolume('sfx', this.value)">
+                    <div class="value-display"><span id="sfxVolumeValue">50</span>%</div>
+                </div>
+            </div>
+
+            <!-- Music Control -->
+            <div class="panel">
+                <h2>🎵 Music Control</h2>
+                <div class="music-controls">
+                    <button class="btn btn-primary" onclick="playMusic()">▶️ Play Music</button>
+                    <button class="btn btn-danger" onclick="stopMusic()">⏹️ Stop Music</button>
+                    <button class="btn btn-primary" onclick="playSFX()">💥 Play SFX</button>
+                    <button class="btn btn-primary" onclick="testSurround()">🔊 Test Surround</button>
+                </div>
+            </div>
+
+            <!-- Surround Control -->
+            <div class="panel">
+                <h2>🎧 Surround Control</h2>
+                <div class="balance-fade-grid">
+                    <div class="volume-control">
+                        <label>Balance (L/R)</label>
+                        <input type="range" min="-50" max="50" value="0" id="balance" oninput="updateBalance(this.value)">
+                        <div class="value-display"><span id="balanceValue">0</span></div>
+                    </div>
+                    <div class="volume-control">
+                        <label>Fade (F/R)</label>
+                        <input type="range" min="-50" max="50" value="-50" id="fade" oninput="updateFade(this.value)">
+                        <div class="value-display"><span id="fadeValue">-50</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification"></div>
+
+    <script>
+        const API_BASE = window.location.origin;
+
+        // Show notification
+        function showNotification(message, duration = 2000) {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.classList.add('show');
+            setTimeout(() => {
+                notification.classList.remove('show');
+            }, duration);
+        }
+
+        // Update status
+        async function updateStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/api/status`);
+                const data = await response.json();
+
+                document.getElementById('currentMode').textContent = data.mode.toUpperCase();
+                document.getElementById('currentVolume').textContent = data.volumes.master + '%';
+                document.getElementById('boostStatus').textContent = data.boost_active ? 'ON' : 'OFF';
+                document.getElementById('musicStatus').textContent = data.music_playing ? 'Playing' : 'Stopped';
+
+                // Update mode button highlights
+                document.querySelectorAll('.mode-buttons .btn').forEach(btn => btn.classList.remove('active'));
+                document.querySelector(`.btn-${data.mode}`).classList.add('active');
+
+                if (data.boost_active) {
+                    document.querySelector('.btn-boost').classList.add('active');
+                } else {
+                    document.querySelector('.btn-boost').classList.remove('active');
+                }
+            } catch (error) {
+                console.error('Failed to update status:', error);
+            }
+        }
+
+        // Set mode
+        async function setMode(mode) {
+            try {
+                const response = await fetch(`${API_BASE}/api/mode/${mode}`, { method: 'POST' });
+                const data = await response.json();
+                showNotification(`Switched to ${mode.toUpperCase()} mode`);
+                updateStatus();
+            } catch (error) {
+                showNotification('Failed to set mode', 3000);
+            }
+        }
+
+        // Toggle boost
+        async function toggleBoost() {
+            try {
+                const response = await fetch(`${API_BASE}/api/boost`, { method: 'POST' });
+                const data = await response.json();
+                showNotification(data.boost_active ? 'BOOST ON! ⚡' : 'Boost OFF');
+                updateStatus();
+            } catch (error) {
+                showNotification('Failed to toggle boost', 3000);
+            }
+        }
+
+        // Update volume
+        async function updateVolume(type, value) {
+            document.getElementById(`${type}VolumeValue`).textContent = value;
+
+            try {
+                await fetch(`${API_BASE}/api/audio/volume/${type}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ volume: parseInt(value) })
+                });
+                updateStatus();
+            } catch (error) {
+                console.error('Failed to update volume:', error);
+            }
+        }
+
+        // Update balance
+        async function updateBalance(value) {
+            document.getElementById('balanceValue').textContent = value;
+
+            try {
+                await fetch(`${API_BASE}/api/audio/balance`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ balance: parseInt(value) })
+                });
+            } catch (error) {
+                console.error('Failed to update balance:', error);
+            }
+        }
+
+        // Update fade
+        async function updateFade(value) {
+            document.getElementById('fadeValue').textContent = value;
+
+            try {
+                await fetch(`${API_BASE}/api/audio/fade`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fade: parseInt(value) })
+                });
+            } catch (error) {
+                console.error('Failed to update fade:', error);
+            }
+        }
+
+        // Play music
+        async function playMusic() {
+            try {
+                const response = await fetch(`${API_BASE}/api/audio/music/play`, { method: 'POST' });
+                const data = await response.json();
+                showNotification('🎵 Music playing');
+                updateStatus();
+            } catch (error) {
+                showNotification('Failed to play music', 3000);
+            }
+        }
+
+        // Stop music
+        async function stopMusic() {
+            try {
+                await fetch(`${API_BASE}/api/audio/music/stop`, { method: 'POST' });
+                showNotification('⏹️ Music stopped');
+                updateStatus();
+            } catch (error) {
+                showNotification('Failed to stop music', 3000);
+            }
+        }
+
+        // Play SFX
+        async function playSFX() {
+            try {
+                await fetch(`${API_BASE}/api/audio/sfx/play`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ file: 'horn.wav' })
+                });
+                showNotification('💥 SFX played');
+            } catch (error) {
+                showNotification('Failed to play SFX', 3000);
+            }
+        }
+
+        // Test surround
+        async function testSurround() {
+            try {
+                await fetch(`${API_BASE}/api/surround/test_all`, { method: 'POST' });
+                showNotification('🔊 Testing surround speakers');
+            } catch (error) {
+                showNotification('Failed to test surround', 3000);
+            }
+        }
+
+        // Auto-update status every 2 seconds
+        setInterval(updateStatus, 2000);
+
+        // Initial status update
+        updateStatus();
+    </script>
+</body>
+</html>

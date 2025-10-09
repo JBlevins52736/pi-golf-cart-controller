@@ -11,15 +11,30 @@ Werkzeug==3.0.1       # WSGI utility library (Flask dependency)
 ###############################################################################
 # GPIO Control - Raspberry Pi Hardware
 ###############################################################################
-# RPi.GPIO - Raspberry Pi GPIO library for button inputs
-# NOTE: Only works on Raspberry Pi. Automatically mocked on dev machines.
-RPi.GPIO==0.7.1
+# GPIO Libraries (automatically selected based on Pi model):
+# - RPi.GPIO for Raspberry Pi 3/4/Zero (legacy)
+# - lgpio for Raspberry Pi 5 (new GPIO driver)
+# NOTE: Only work on Raspberry Pi. Automatically mocked on dev machines.
+
+# For Raspberry Pi 3/4/Zero
+RPi.GPIO==0.7.1; platform_machine == "armv7l" or platform_machine == "aarch64"
+
+# For Raspberry Pi 5 (install with: sudo apt install python3-lgpio)
+# lgpio - installed via apt, not pip
 
 ###############################################################################
 # Audio & Multimedia
 ###############################################################################
-pygame==2.5.2         # Multi-channel audio mixing and playback
-numpy==1.24.3         # Numerical computing (test tone generation)
+pygame-ce==2.5.2      # Multi-channel audio mixing and playback (Community Edition)
+numpy>=1.26.0         # Numerical computing (test tone generation) - Python 3.13 compatible
+
+###############################################################################
+# Audio Processing (Pitch Shifting & Effects)
+###############################################################################
+librosa>=0.10.1       # Audio analysis and pitch shifting
+soundfile>=0.12.1     # Audio file I/O for librosa
+scipy>=1.11.0         # Scientific computing (audio processing) - Python 3.13 compatible
+# pyrubberband==0.3.0 # Real-time pitch/tempo (optional, requires rubberband binary)
 
 ###############################################################################
 # Audio Control (Optional Backends)
@@ -31,6 +46,11 @@ pyalsaaudio==0.10.0   # ALSA audio control (hardware volume fallback)
 # Configuration & Utilities
 ###############################################################################
 python-dotenv==1.0.0  # Environment variable management from .env files
+
+###############################################################################
+# Bluetooth Audio (Optional - for Bluetooth input support)
+###############################################################################
+# pybluez==0.23       # Bluetooth library (optional, Linux only)
 
 ###############################################################################
 # Development & Testing (uncomment for development)

@@ -1,6 +1,12 @@
 """
 Audio Mixing System for Golf Cart Audio Controller
 Manages multi-channel audio playback with pygame.mixer for 5.1 surround sound
+
+Audio Layer Priority (High to Low):
+1. Music (Bluetooth/Streaming) - Reserved for user music input
+2. Voice - Critical announcements
+3. SFX - Cart sounds (horn, coins, etc.) with pitch shifting
+4. Ambient - Background cart noise (engine) with pitch shifting based on speed
 """
 
 import os
@@ -21,6 +27,14 @@ from config import (
     AUDIO_SUBDIRS,
     get_audio_path
 )
+
+# Optional pitch shifter
+try:
+    from pitch_shifter import PitchShifter, CartSoundManager
+    PITCH_SHIFT_AVAILABLE = True
+except ImportError:
+    PITCH_SHIFT_AVAILABLE = False
+    logging.warning("Pitch shifting not available - install librosa for this feature")
 
 
 class AudioChannel(IntEnum):
@@ -95,9 +109,20 @@ class AudioMixer:
         # Ducking timer
         self._unduck_timer: Optional[threading.Timer] = None
 
+        # Pitch shifting and cart sounds
+        self._pitch_shifter: Optional['PitchShifter'] = None
+        self._cart_sounds: Optional['CartSoundManager'] = None
+        self._current_speed = 0.0  # Cart speed for pitch shifting (0.0 to 1.0)
+
         # Initialize pygame mixer
         self._initialized = False
         self._initialize_mixer()
+
+        # Initialize pitch shifter if available
+        if PITCH_SHIFT_AVAILABLE:
+            self._pitch_shifter = PitchShifter(sample_rate=AUDIO_SETTINGS['sample_rate'])
+            self._cart_sounds = CartSoundManager(self._pitch_shifter)
+            self.logger.info("Pitch shifting enabled")
 
         self.logger.info("Audio Mixer initialized")
 
@@ -691,6 +716,170 @@ class AudioMixer:
     def __exit__(self, exc_type, exc_val, exc_tb):
         """Context manager exit."""
         self.cleanup()
+
+    # Audio Layering / Mixing Methods
+
+    def set_layer_volume(self, layer: str, volume: float):
+        """
+        Set volume for a specific audio layer (for mixing multiple sources).
+
+        Args:
+            layer: Layer name ('music', 'ambient', 'bluetooth', 'sfx')
+            volume: Volume level (0.0 to 1.0)
+        """
+        if layer == 'music':
+            self.set_music_volume(volume)
+        elif layer == 'ambient':
+            self.set_ambient_volume(volume)
+        elif layer == 'sfx':
+            self.set_sfx_volume(volume)
+        else:
+            self.logger.warning(f"Unknown layer: {layer}")
+
+    def enable_audio_layering(self, enabled: bool = True):
+        """
+        Enable or disable audio layering mode.
+        When enabled, multiple audio sources can play simultaneously with proper mixing.
+
+        Args:
+            enabled: True to enable layering (default behavior already supports this)
+        """
+        # Audio layering is always enabled in pygame mixer
+        # This method exists for API compatibility
+        self.logger.info(f"Audio layering {'enabled' if enabled else 'disabled'}")
+
+    def get_active_layers(self) -> Dict[str, bool]:
+        """
+        Get status of all audio layers.
+
+        Returns:
+            Dictionary with layer names and whether they're playing
+        """
+        return {
+            'music': self.is_music_playing(),
+            'ambient': mixer.Channel(AudioChannel.AMBIENT).get_busy(),
+            'sfx': any([
+                mixer.Channel(AudioChannel.SFX_1).get_busy(),
+                mixer.Channel(AudioChannel.SFX_2).get_busy(),
+                mixer.Channel(AudioChannel.SFX_3).get_busy(),
+                mixer.Channel(AudioChannel.SFX_4).get_busy(),
+            ]),
+            'voice': mixer.Channel(AudioChannel.VOICE).get_busy(),
+        }
+
+    # Cart Sound / Pitch Shifting Methods
+
+    def set_cart_speed(self, speed: float):
+        """
+        Set cart speed for dynamic pitch shifting of ambient/engine sounds.
+
+        Args:
+            speed: Speed value (0.0 = stopped, 1.0 = max speed/boost)
+        """
+        self._current_speed = max(0.0, min(1.0, speed))
+
+        if self._cart_sounds:
+            self._cart_sounds.set_speed(self._current_speed)
+            self.logger.debug(f"Cart speed set to {self._current_speed:.2f}")
+
+    def get_cart_speed(self) -> float:
+        """Get current cart speed."""
+        return self._current_speed
+
+    def load_cart_sounds(self, engine_file: Optional[Path] = None):
+        """
+        Load and prepare cart sounds with pitch variations.
+
+        Args:
+            engine_file: Path to base engine sound (optional)
+        """
+        if not self._cart_sounds:
+            self.logger.warning("Cart sounds not available - pitch shifting disabled")
+            return
+
+        # Use default engine file if not provided
+        if not engine_file:
+            engine_file = get_audio_path('ambient') / 'engine_idle.wav'
+
+        if not engine_file.exists():
+            self.logger.warning(f"Engine sound not found: {engine_file}")
+            return
+
+        # Create variations directory
+        variations_dir = get_audio_path('ambient') / 'engine_variations'
+
+        # Generate and load engine variations
+        self._cart_sounds.load_engine_sounds(engine_file, variations_dir)
+
+        # Load SFX
+        sfx_dir = get_audio_path('sfx')
+        self._cart_sounds.load_sfx(sfx_dir)
+
+        self.logger.info("Cart sounds loaded")
+
+    def play_coin_sound(self):
+        """Play Mario Kart-style coin collection sound."""
+        if self._cart_sounds:
+            self._cart_sounds.play_coin()
+        else:
+            # Fallback to regular SFX
+            self.play_sfx('coin.wav', volume=1.0)
+
+    def play_drift_sound(self):
+        """Play drift/skid sound effect."""
+        if self._cart_sounds:
+            self._cart_sounds.play_drift()
+        else:
+            self.play_sfx('drift.wav', volume=0.8)
+
+    def start_engine_sound(self):
+        """Start continuous engine sound with speed-based pitch shifting."""
+        if self._cart_sounds:
+            # Engine sound will start at idle
+            self._cart_sounds.set_speed(0.0)
+            self.logger.info("Engine sound started")
+        else:
+            # Fallback to regular ambient
+            self.play_ambient('engine_idle.wav', loop=True)
+
+    def stop_engine_sound(self, fade_out: int = 1000):
+        """
+        Stop engine sound.
+
+        Args:
+            fade_out: Fade out duration in milliseconds
+        """
+        if self._cart_sounds:
+            self._cart_sounds.stop_engine(fade_out=fade_out)
+        else:
+            self.stop_ambient(fade_out=fade_out)
+
+    def preprocess_audio_files(
+        self,
+        preset: str = 'boost',
+        file_pattern: str = '*.mp3'
+    ):
+        """
+        Pre-process audio files with pitch shifting for boost mode.
+
+        Args:
+            preset: Preset name ('boost', 'turbo', etc.)
+            file_pattern: File pattern to process
+        """
+        if not self._pitch_shifter:
+            self.logger.error("Pitch shifter not available")
+            return
+
+        music_dir = get_audio_path('music')
+        output_dir = music_dir / f'pitched_{preset}'
+
+        count = self._pitch_shifter.batch_process_directory(
+            music_dir,
+            output_dir,
+            file_pattern=file_pattern
+        )
+
+        self.logger.info(f"Pre-processed {count} files with {preset} preset")
 
 
 # Example usage

@@ -6,7 +6,8 @@ Runs in background thread to provide HTTP control interface
 import logging
 import threading
 from typing import Optional, TYPE_CHECKING
-from flask import Flask, jsonify, request
+from pathlib import Path
+from flask import Flask, jsonify, request, send_from_directory
 from flask_cors import CORS
 
 if TYPE_CHECKING:
@@ -22,6 +23,118 @@ CORS(app)  # Enable CORS for web interface access
 controller: Optional['GolfCartController'] = None
 
 logger = logging.getLogger(__name__)
+
+
+# Root endpoint - serve the GUI
+@app.route('/')
+def index():
+    """Serve the web GUI control panel."""
+    static_dir = Path(__file__).parent / 'static'
+    return send_from_directory(static_dir, 'index.html')
+
+
+# API documentation endpoint
+@app.route('/api')
+def api_docs():
+    """API documentation."""
+    return '''
+    <!DOCTYPE html>
+    <html>
+    <head>
+        <title>Golf Cart Audio Controller API</title>
+        <style>
+            body { font-family: Arial, sans-serif; max-width: 800px; margin: 50px auto; padding: 20px; }
+            h1 { color: #2c3e50; }
+            h2 { color: #34495e; margin-top: 30px; }
+            .endpoint { background: #ecf0f1; padding: 10px; margin: 10px 0; border-radius: 5px; }
+            .method { color: #e74c3c; font-weight: bold; }
+            .get { color: #27ae60; }
+            .post { color: #3498db; }
+            code { background: #34495e; color: #ecf0f1; padding: 2px 6px; border-radius: 3px; }
+        </style>
+    </head>
+    <body>
+        <h1>🏌️ Golf Cart Audio Controller API</h1>
+        <p>Welcome to the Golf Cart Audio Controller REST API!</p>
+
+        <h2>Status Endpoints</h2>
+        <div class="endpoint">
+            <span class="method get">GET</span> <code>/api/status</code><br>
+            Get current system status (mode, volumes, music playing, etc.)
+        </div>
+        <div class="endpoint">
+            <span class="method get">GET</span> <code>/api/health</code><br>
+            Health check endpoint
+        </div>
+
+        <h2>Music Control</h2>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/music/play</code><br>
+            Play music - Body: <code>{"file": "filename.mp3"}</code> (optional)
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/music/stop</code><br>
+            Stop music playback
+        </div>
+
+        <h2>Sound Effects</h2>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/sfx/play</code><br>
+            Play sound effect - Body: <code>{"file": "sound.wav"}</code>
+        </div>
+
+        <h2>Volume Control</h2>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/volume/master</code><br>
+            Set master volume - Body: <code>{"volume": 50}</code> (0-100)
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/volume/music</code><br>
+            Set music volume - Body: <code>{"volume": 50}</code> (0-100)
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/volume/sfx</code><br>
+            Set SFX volume - Body: <code>{"volume": 50}</code> (0-100)
+        </div>
+
+        <h2>Surround Control</h2>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/balance</code><br>
+            Set balance - Body: <code>{"balance": -10}</code> (-50 to +50)
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/audio/fade</code><br>
+            Set fade - Body: <code>{"fade": -10}</code> (-50 to +50)
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/surround/test_all</code><br>
+            Test all surround speakers
+        </div>
+
+        <h2>Mode Control</h2>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/mode/eco</code><br>
+            Switch to ECO mode
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/mode/sport</code><br>
+            Switch to SPORT mode
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/mode/party</code><br>
+            Switch to PARTY mode
+        </div>
+        <div class="endpoint">
+            <span class="method post">POST</span> <code>/api/boost</code><br>
+            Toggle boost mode
+        </div>
+
+        <p style="margin-top: 40px; color: #7f8c8d;">
+            <strong>Quick Test:</strong> Try <a href="/api/status">/api/status</a> to see current system status
+        </p>
+    </body>
+    </html>
+    '''
 
 
 # Status endpoints

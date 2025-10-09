@@ -40,13 +40,57 @@ HTTP API running on port 5000 for remote control:
 - Mode switching
 - Surround speaker testing
 
-## Installation
+## 🚀 Quick Start
 
-### Hardware Requirements
+### Development/Testing (Any Platform)
+
+```bash
+# Windows
+scripts\INSTALL_DEPENDENCIES.cmd
+scripts\RUN_APPLICATION.cmd
+
+# Linux/Mac
+./scripts/install_dependencies.sh
+python3 src/main.py
+```
+
+Open http://localhost:5000 and test with your computer speakers!
+
+### Raspberry Pi Deployment
+
+```bash
+cd ~
+git clone https://github.com/YOUR_USERNAME/pi-golf-cart-controller.git
+cd pi-golf-cart-controller
+chmod +x scripts/install_raspberry_pi.sh
+./scripts/install_raspberry_pi.sh
+```
+
+**See [QUICKSTART.md](QUICKSTART.md) for detailed instructions.**
+
+---
+
+## 📚 Documentation
+
+- **[QUICKSTART.md](QUICKSTART.md)** - Get started in 5 minutes
+- **[docs/RASPBERRY_PI_SETUP.md](docs/RASPBERRY_PI_SETUP.md)** - Complete Pi setup guide
+- **[docs/PI5_COMPATIBILITY.md](docs/PI5_COMPATIBILITY.md)** - 🍓 Raspberry Pi 5 specific info
+- **[docs/HARDWARE_CHECKLIST.md](docs/HARDWARE_CHECKLIST.md)** - Parts list & shopping guide
+- **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture
+- **[API.md](API.md)** - REST API reference
+- **[docs/ALTERNATIVE_IMPLEMENTATIONS.md](docs/ALTERNATIVE_IMPLEMENTATIONS.md)** - C++/C#/Rust alternatives
+
+---
+
+## 🔧 Hardware Requirements
+
+### Minimum Setup
 - Raspberry Pi 3/4/5
 - USB 5.1 surround sound card
 - 8 push buttons connected to GPIO pins
-- Speakers (5.1 setup)
+- Speakers (5.1 setup or stereo)
+
+**See [docs/HARDWARE_CHECKLIST.md](docs/HARDWARE_CHECKLIST.md) for complete parts list.**
 
 ### Automated Installation (Recommended)
 
@@ -59,6 +103,7 @@ git clone https://github.com/yourusername/pi-golf-cart-controller.git
 cd pi-golf-cart-controller
 
 # Run automated installer
+chmod +x scripts/install_pi2.sh
 ./scripts/install_pi2.sh
 ```
 

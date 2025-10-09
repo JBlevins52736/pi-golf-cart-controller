@@ -9,18 +9,58 @@ import logging
 from typing import Callable, Dict, Optional
 from collections import defaultdict
 
-try:
-    import RPi.GPIO as GPIO
-    MOCK_GPIO = False
-except (ImportError, RuntimeError):
-    # Mock GPIO for development/testing on non-Pi systems
-    import sys
+import sys
+import platform
+
+# Detect Raspberry Pi model and choose appropriate GPIO library
+def detect_pi_model():
+    """Detect Raspberry Pi model and return appropriate GPIO library."""
+    try:
+        with open('/proc/device-tree/model', 'r') as f:
+            model = f.read().lower()
+            if 'raspberry pi 5' in model:
+                return 'pi5'
+            elif 'raspberry pi' in model:
+                return 'pi_legacy'
+    except:
+        pass
+    return 'mock'
+
+PI_MODEL = detect_pi_model()
+MOCK_GPIO = False
+
+# Import appropriate GPIO library based on Pi model
+if PI_MODEL == 'pi5':
+    # Raspberry Pi 5 uses lgpio (RPi.GPIO doesn't work on Pi 5!)
+    try:
+        import lgpio as GPIO
+        GPIO_LIBRARY = 'lgpio'
+        MOCK_GPIO = False
+        print("✅ Using lgpio for Raspberry Pi 5")
+    except ImportError:
+        print("⚠️  WARNING: Raspberry Pi 5 detected but lgpio not installed!")
+        print("   Install with: sudo apt install python3-lgpio")
+        PI_MODEL = 'mock'
+
+if PI_MODEL == 'pi_legacy':
+    # Raspberry Pi 3/4 uses RPi.GPIO
+    try:
+        import RPi.GPIO as GPIO
+        GPIO_LIBRARY = 'RPi.GPIO'
+        MOCK_GPIO = False
+        print("✅ Using RPi.GPIO for Raspberry Pi 3/4")
+    except (ImportError, RuntimeError):
+        PI_MODEL = 'mock'
+
+if PI_MODEL == 'mock':
+    # Mock GPIO for development/testing
     from unittest.mock import MagicMock
     sys.modules['RPi'] = MagicMock()
     sys.modules['RPi.GPIO'] = MagicMock()
     import RPi.GPIO as GPIO
+    GPIO_LIBRARY = 'mock'
     MOCK_GPIO = True
-    print("Warning: Using mock GPIO (RPi.GPIO not available)")
+    print("⚠️  Using mock GPIO (development mode)")
 
 from config import GPIO_PINS, DEV_MODE, MODES, MODE_SETTINGS
 
