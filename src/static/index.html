@@ -2,80 +2,106 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="mobile-web-app-capable" content="yes">
     <title>Golf Cart Audio Controller</title>
     <style>
         * {
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
         }
 
         body {
             font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
             min-height: 100vh;
-            padding: 20px;
+            padding: 10px;
+            overflow-x: hidden;
         }
 
         .container {
-            max-width: 1200px;
+            max-width: 1400px;
             margin: 0 auto;
         }
 
         .header {
             background: white;
-            padding: 30px;
+            padding: 20px;
             border-radius: 15px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.2);
             text-align: center;
-            margin-bottom: 30px;
+            margin-bottom: 20px;
         }
 
         .header h1 {
             color: #333;
-            font-size: 2.5em;
+            font-size: clamp(1.5rem, 5vw, 2.5rem);
             margin-bottom: 10px;
         }
 
+        .connection-status {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .connection-status.connected {
+            background: #27ae60;
+            color: white;
+        }
+
+        .connection-status.disconnected {
+            background: #e74c3c;
+            color: white;
+        }
+
         .status-bar {
-            display: flex;
-            justify-content: space-around;
-            margin-top: 20px;
-            flex-wrap: wrap;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
             gap: 10px;
+            margin-top: 15px;
         }
 
         .status-item {
             background: #f0f0f0;
-            padding: 10px 20px;
+            padding: 10px;
             border-radius: 8px;
+            text-align: center;
+            font-size: 0.9em;
         }
 
         .status-item span {
             font-weight: bold;
             color: #667eea;
+            display: block;
+            margin-top: 5px;
         }
 
         .grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
-            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+            gap: 15px;
             margin-bottom: 20px;
         }
 
         .panel {
             background: white;
-            padding: 25px;
+            padding: 20px;
             border-radius: 15px;
             box-shadow: 0 10px 30px rgba(0,0,0,0.2);
         }
 
         .panel h2 {
             color: #333;
-            margin-bottom: 20px;
+            margin-bottom: 15px;
             padding-bottom: 10px;
             border-bottom: 2px solid #667eea;
+            font-size: 1.3em;
         }
 
         .mode-buttons {
@@ -86,14 +112,19 @@
         }
 
         .btn {
-            padding: 15px 20px;
+            padding: 15px 10px;
             border: none;
             border-radius: 10px;
-            font-size: 16px;
+            font-size: clamp(0.9rem, 2vw, 1rem);
             font-weight: bold;
             cursor: pointer;
             transition: all 0.3s;
             text-transform: uppercase;
+            touch-action: manipulation;
+        }
+
+        .btn:active {
+            transform: scale(0.95);
         }
 
         .btn:hover {
@@ -125,10 +156,16 @@
         .btn.active {
             box-shadow: 0 0 20px rgba(0,0,0,0.5);
             transform: scale(1.05);
+            border: 3px solid rgba(255,255,255,0.5);
         }
 
         .btn-primary {
             background: #667eea;
+            color: white;
+        }
+
+        .btn-secondary {
+            background: #95a5a6;
             color: white;
         }
 
@@ -137,8 +174,13 @@
             color: white;
         }
 
+        .btn-success {
+            background: #27ae60;
+            color: white;
+        }
+
         .volume-control {
-            margin: 20px 0;
+            margin: 15px 0;
         }
 
         .volume-control label {
@@ -146,6 +188,7 @@
             margin-bottom: 8px;
             color: #333;
             font-weight: bold;
+            font-size: 0.95em;
         }
 
         input[type="range"] {
@@ -160,19 +203,20 @@
         input[type="range"]::-webkit-slider-thumb {
             -webkit-appearance: none;
             appearance: none;
-            width: 20px;
-            height: 20px;
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
             background: #667eea;
             cursor: pointer;
         }
 
         input[type="range"]::-moz-range-thumb {
-            width: 20px;
-            height: 20px;
+            width: 24px;
+            height: 24px;
             border-radius: 50%;
             background: #667eea;
             cursor: pointer;
+            border: none;
         }
 
         .value-display {
@@ -180,6 +224,7 @@
             margin-top: 5px;
             font-weight: bold;
             color: #667eea;
+            font-size: 1.1em;
         }
 
         .music-controls {
@@ -197,11 +242,20 @@
             box-shadow: 0 5px 15px rgba(0,0,0,0.3);
             display: none;
             z-index: 1000;
+            max-width: 300px;
         }
 
         .notification.show {
             display: block;
             animation: slideIn 0.3s ease;
+        }
+
+        .notification.success {
+            border-left: 4px solid #27ae60;
+        }
+
+        .notification.error {
+            border-left: 4px solid #e74c3c;
         }
 
         @keyframes slideIn {
@@ -218,15 +272,128 @@
         .balance-fade-grid {
             display: grid;
             grid-template-columns: 1fr 1fr;
-            gap: 20px;
+            gap: 15px;
+        }
+
+        .pitch-controls {
+            display: grid;
+            gap: 10px;
+        }
+
+        .pitch-presets {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 8px;
+            margin-top: 10px;
+        }
+
+        .pitch-preset-btn {
+            padding: 10px;
+            font-size: 0.85em;
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+            margin-left: 10px;
+            vertical-align: middle;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+
+        .network-info {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 10px;
+            font-size: 0.9em;
+            text-align: center;
+        }
+
+        .network-info code {
+            background: #e9ecef;
+            padding: 3px 8px;
+            border-radius: 5px;
+            font-family: 'Courier New', monospace;
         }
 
         @media (max-width: 768px) {
+            body {
+                padding: 5px;
+            }
+
             .grid {
                 grid-template-columns: 1fr;
             }
+
             .balance-fade-grid {
                 grid-template-columns: 1fr;
+            }
+
+            .header {
+                padding: 15px;
+            }
+
+            .panel {
+                padding: 15px;
+            }
+
+            .notification {
+                right: 10px;
+                left: 10px;
+                max-width: none;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .mode-buttons {
+                grid-template-columns: 1fr 1fr;
+            }
+
+            .btn-boost {
+                grid-column: span 2;
+            }
+
+            .pitch-presets {
+                grid-template-columns: repeat(2, 1fr);
             }
         }
     </style>
@@ -235,11 +402,22 @@
     <div class="container">
         <div class="header">
             <h1>🏌️ Golf Cart Audio Controller</h1>
+            <div class="connection-status disconnected" id="connectionStatus">
+                🔴 Connecting...
+            </div>
             <div class="status-bar">
-                <div class="status-item">Mode: <span id="currentMode">ECO</span></div>
-                <div class="status-item">Volume: <span id="currentVolume">70%</span></div>
-                <div class="status-item">Boost: <span id="boostStatus">OFF</span></div>
-                <div class="status-item">Music: <span id="musicStatus">Stopped</span></div>
+                <div class="status-item">
+                    Mode<span id="currentMode">ECO</span>
+                </div>
+                <div class="status-item">
+                    Volume<span id="currentVolume">70%</span>
+                </div>
+                <div class="status-item">
+                    Boost<span id="boostStatus">OFF</span>
+                </div>
+                <div class="status-item">
+                    Music<span id="musicStatus">Stopped</span>
+                </div>
             </div>
         </div>
 
@@ -248,9 +426,9 @@
             <div class="panel">
                 <h2>🎮 Mode Control</h2>
                 <div class="mode-buttons">
-                    <button class="btn btn-eco" onclick="setMode('eco')">ECO</button>
-                    <button class="btn btn-sport" onclick="setMode('sport')">SPORT</button>
-                    <button class="btn btn-party" onclick="setMode('party')">PARTY</button>
+                    <button class="btn btn-eco" onclick="setMode('eco')">🌿 ECO</button>
+                    <button class="btn btn-sport" onclick="setMode('sport')">🏁 SPORT</button>
+                    <button class="btn btn-party" onclick="setMode('party')">🎉 PARTY</button>
                     <button class="btn btn-boost" onclick="toggleBoost()">⚡ BOOST</button>
                 </div>
             </div>
@@ -275,13 +453,42 @@
                 </div>
             </div>
 
+            <!-- Pitch Shifter -->
+            <div class="panel">
+                <h2>🎵 Pitch Shifter</h2>
+                <div class="pitch-controls">
+                    <div style="text-align: center;">
+                        <label>
+                            Pitch Shift
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="pitchEnabled" onchange="togglePitchShift(this.checked)">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </label>
+                    </div>
+                    <div class="volume-control">
+                        <label>Semitones (-12 to +12)</label>
+                        <input type="range" min="-12" max="12" value="0" step="0.5" id="pitchAmount" oninput="updatePitch(this.value)">
+                        <div class="value-display"><span id="pitchValue">0.0</span> semitones</div>
+                    </div>
+                    <div class="pitch-presets">
+                        <button class="btn btn-secondary pitch-preset-btn" onclick="setPitchPreset(-2)">-2 🔽</button>
+                        <button class="btn btn-secondary pitch-preset-btn" onclick="setPitchPreset(0)">0 Reset</button>
+                        <button class="btn btn-secondary pitch-preset-btn" onclick="setPitchPreset(2)">+2 🔼</button>
+                        <button class="btn btn-secondary pitch-preset-btn" onclick="setPitchPreset(-5)">-5 🔽🔽</button>
+                        <button class="btn btn-secondary pitch-preset-btn" onclick="setPitchPreset(-12)">-12 🐢</button>
+                        <button class="btn btn-secondary pitch-preset-btn" onclick="setPitchPreset(5)">+5 🔼🔼</button>
+                    </div>
+                </div>
+            </div>
+
             <!-- Music Control -->
             <div class="panel">
                 <h2>🎵 Music Control</h2>
                 <div class="music-controls">
                     <button class="btn btn-primary" onclick="playMusic()">▶️ Play Music</button>
                     <button class="btn btn-danger" onclick="stopMusic()">⏹️ Stop Music</button>
-                    <button class="btn btn-primary" onclick="playSFX()">💥 Play SFX</button>
+                    <button class="btn btn-primary" onclick="playSFX()">📯 Play Horn</button>
                     <button class="btn btn-primary" onclick="testSurround()">🔊 Test Surround</button>
                 </div>
             </div>
@@ -302,6 +509,20 @@
                     </div>
                 </div>
             </div>
+
+            <!-- Network Info -->
+            <div class="panel">
+                <h2>📡 Remote Access</h2>
+                <div class="network-info">
+                    <p style="margin-bottom: 10px;">Access from other devices on your network:</p>
+                    <p><strong>Web Interface:</strong></p>
+                    <code id="networkAddress">http://raspberrypi.local:5000</code>
+                    <p style="margin-top: 15px; font-size: 0.85em; color: #666;">
+                        📱 Open this URL on your phone or tablet<br>
+                        🖥️ Works on any device on the same WiFi
+                    </p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -309,15 +530,33 @@
 
     <script>
         const API_BASE = window.location.origin;
+        let isConnected = false;
+        let pitchShiftEnabled = false;
+
+        // Update network address display
+        document.getElementById('networkAddress').textContent = window.location.href;
 
         // Show notification
-        function showNotification(message, duration = 2000) {
+        function showNotification(message, type = 'success', duration = 2000) {
             const notification = document.getElementById('notification');
             notification.textContent = message;
-            notification.classList.add('show');
+            notification.className = 'notification show ' + type;
             setTimeout(() => {
                 notification.classList.remove('show');
             }, duration);
+        }
+
+        // Update connection status
+        function updateConnectionStatus(connected) {
+            isConnected = connected;
+            const statusEl = document.getElementById('connectionStatus');
+            if (connected) {
+                statusEl.textContent = '🟢 Connected';
+                statusEl.className = 'connection-status connected';
+            } else {
+                statusEl.textContent = '🔴 Disconnected';
+                statusEl.className = 'connection-status disconnected';
+            }
         }
 
         // Update status
@@ -326,6 +565,8 @@
                 const response = await fetch(`${API_BASE}/api/status`);
                 const data = await response.json();
 
+                updateConnectionStatus(true);
+
                 document.getElementById('currentMode').textContent = data.mode.toUpperCase();
                 document.getElementById('currentVolume').textContent = data.volumes.master + '%';
                 document.getElementById('boostStatus').textContent = data.boost_active ? 'ON' : 'OFF';
@@ -333,7 +574,8 @@
 
                 // Update mode button highlights
                 document.querySelectorAll('.mode-buttons .btn').forEach(btn => btn.classList.remove('active'));
-                document.querySelector(`.btn-${data.mode}`).classList.add('active');
+                const modeBtn = document.querySelector(`.btn-${data.mode}`);
+                if (modeBtn) modeBtn.classList.add('active');
 
                 if (data.boost_active) {
                     document.querySelector('.btn-boost').classList.add('active');
@@ -341,6 +583,7 @@
                     document.querySelector('.btn-boost').classList.remove('active');
                 }
             } catch (error) {
+                updateConnectionStatus(false);
                 console.error('Failed to update status:', error);
             }
         }
@@ -353,7 +596,7 @@
                 showNotification(`Switched to ${mode.toUpperCase()} mode`);
                 updateStatus();
             } catch (error) {
-                showNotification('Failed to set mode', 3000);
+                showNotification('Failed to set mode', 'error', 3000);
             }
         }
 
@@ -362,10 +605,72 @@
             try {
                 const response = await fetch(`${API_BASE}/api/boost`, { method: 'POST' });
                 const data = await response.json();
-                showNotification(data.boost_active ? 'BOOST ON! ⚡' : 'Boost OFF');
+                showNotification('BOOST ACTIVATED! ⚡');
                 updateStatus();
             } catch (error) {
-                showNotification('Failed to toggle boost', 3000);
+                showNotification('Failed to toggle boost', 'error', 3000);
+            }
+        }
+
+        // Toggle pitch shift
+        async function togglePitchShift(enabled) {
+            pitchShiftEnabled = enabled;
+            try {
+                if (enabled) {
+                    const semitones = parseFloat(document.getElementById('pitchAmount').value);
+                    await fetch(`${API_BASE}/api/pitch/enable`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ semitones: semitones })
+                    });
+                    showNotification(`Pitch shift enabled (${semitones > 0 ? '+' : ''}${semitones} semitones)`);
+                } else {
+                    await fetch(`${API_BASE}/api/pitch/disable`, { method: 'POST' });
+                    showNotification('Pitch shift disabled');
+                }
+            } catch (error) {
+                showNotification('Pitch shift not available', 'error', 3000);
+                document.getElementById('pitchEnabled').checked = false;
+            }
+        }
+
+        // Update pitch
+        async function updatePitch(value) {
+            const semitones = parseFloat(value);
+            document.getElementById('pitchValue').textContent = semitones.toFixed(1);
+
+            if (!pitchShiftEnabled) return;
+
+            try {
+                await fetch(`${API_BASE}/api/pitch/set`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ semitones: semitones })
+                });
+            } catch (error) {
+                console.error('Failed to update pitch:', error);
+            }
+        }
+
+        // Set pitch preset
+        async function setPitchPreset(semitones) {
+            document.getElementById('pitchAmount').value = semitones;
+            document.getElementById('pitchValue').textContent = semitones.toFixed(1);
+
+            if (!pitchShiftEnabled) {
+                document.getElementById('pitchEnabled').checked = true;
+                pitchShiftEnabled = true;
+            }
+
+            try {
+                await fetch(`${API_BASE}/api/pitch/enable`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ semitones: semitones })
+                });
+                showNotification(`Pitch: ${semitones > 0 ? '+' : ''}${semitones} semitones`);
+            } catch (error) {
+                showNotification('Failed to set pitch', 'error', 3000);
             }
         }
 
@@ -418,12 +723,15 @@
         // Play music
         async function playMusic() {
             try {
-                const response = await fetch(`${API_BASE}/api/audio/music/play`, { method: 'POST' });
-                const data = await response.json();
+                await fetch(`${API_BASE}/api/audio/music/play`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({})
+                });
                 showNotification('🎵 Music playing');
                 updateStatus();
             } catch (error) {
-                showNotification('Failed to play music', 3000);
+                showNotification('Failed to play music', 'error', 3000);
             }
         }
 
@@ -434,7 +742,7 @@
                 showNotification('⏹️ Music stopped');
                 updateStatus();
             } catch (error) {
-                showNotification('Failed to stop music', 3000);
+                showNotification('Failed to stop music', 'error', 3000);
             }
         }
 
@@ -444,11 +752,11 @@
                 await fetch(`${API_BASE}/api/audio/sfx/play`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ file: 'horn.wav' })
+                    body: JSON.stringify({ sound: 'horn.wav' })
                 });
-                showNotification('💥 SFX played');
+                showNotification('📯 Horn!');
             } catch (error) {
-                showNotification('Failed to play SFX', 3000);
+                showNotification('Failed to play SFX', 'error', 3000);
             }
         }
 
@@ -456,9 +764,9 @@
         async function testSurround() {
             try {
                 await fetch(`${API_BASE}/api/surround/test_all`, { method: 'POST' });
-                showNotification('🔊 Testing surround speakers');
+                showNotification('🔊 Testing surround speakers...');
             } catch (error) {
-                showNotification('Failed to test surround', 3000);
+                showNotification('Failed to test surround', 'error', 3000);
             }
         }
 

@@ -76,6 +76,7 @@ chmod +x scripts/install_raspberry_pi.sh
 - **[docs/RASPBERRY_PI_SETUP.md](docs/RASPBERRY_PI_SETUP.md)** - Complete Pi setup guide
 - **[docs/PI5_COMPATIBILITY.md](docs/PI5_COMPATIBILITY.md)** - 🍓 Raspberry Pi 5 specific info
 - **[docs/PI5_TROUBLESHOOTING.md](docs/PI5_TROUBLESHOOTING.md)** - 🔧 Pi 5 audio issues & fixes
+- **[docs/REMOTE_ACCESS.md](docs/REMOTE_ACCESS.md)** - 📱 Control from phone/tablet/PC
 - **[docs/HARDWARE_CHECKLIST.md](docs/HARDWARE_CHECKLIST.md)** - Parts list & shopping guide
 - **[ARCHITECTURE.md](ARCHITECTURE.md)** - System architecture
 - **[API.md](API.md)** - REST API reference

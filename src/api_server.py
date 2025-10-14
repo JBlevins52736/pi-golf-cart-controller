@@ -519,6 +519,81 @@ def activate_boost():
         return jsonify({'error': str(e)}), 500
 
 
+# Pitch Shifter endpoints
+
+@app.route('/api/pitch/enable', methods=['POST'])
+def enable_pitch_shift():
+    """Enable pitch shifting."""
+    try:
+        data = request.get_json() or {}
+        semitones = data.get('semitones', 0)
+
+        if controller.audio_mixer and hasattr(controller.audio_mixer, 'enable_pitch_shift'):
+            controller.audio_mixer.enable_pitch_shift(semitones=semitones)
+            return jsonify({
+                'success': True,
+                'enabled': True,
+                'semitones': semitones,
+                'message': f'Pitch shift enabled ({semitones:+.1f} semitones)'
+            }), 200
+        else:
+            return jsonify({'error': 'Pitch shift not available'}), 400
+
+    except Exception as e:
+        logger.error(f"Error enabling pitch shift: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/pitch/disable', methods=['POST'])
+def disable_pitch_shift():
+    """Disable pitch shifting."""
+    try:
+        if controller.audio_mixer and hasattr(controller.audio_mixer, 'disable_pitch_shift'):
+            controller.audio_mixer.disable_pitch_shift()
+            return jsonify({
+                'success': True,
+                'enabled': False,
+                'message': 'Pitch shift disabled'
+            }), 200
+        else:
+            return jsonify({'error': 'Pitch shift not available'}), 400
+
+    except Exception as e:
+        logger.error(f"Error disabling pitch shift: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
+@app.route('/api/pitch/set', methods=['POST'])
+def set_pitch():
+    """Set pitch shift amount in semitones."""
+    try:
+        data = request.get_json()
+        if not data or 'semitones' not in data:
+            return jsonify({'error': 'Missing semitones parameter'}), 400
+
+        semitones = float(data['semitones'])
+
+        # Limit range to reasonable values
+        if semitones < -12 or semitones > 12:
+            return jsonify({'error': 'Semitones must be between -12 and +12'}), 400
+
+        if controller.audio_mixer and hasattr(controller.audio_mixer, 'set_pitch_shift'):
+            controller.audio_mixer.set_pitch_shift(semitones)
+            return jsonify({
+                'success': True,
+                'semitones': semitones,
+                'message': f'Pitch set to {semitones:+.1f} semitones'
+            }), 200
+        else:
+            return jsonify({'error': 'Pitch shift not available'}), 400
+
+    except ValueError:
+        return jsonify({'error': 'Invalid semitones value'}), 400
+    except Exception as e:
+        logger.error(f"Error setting pitch: {e}")
+        return jsonify({'error': str(e)}), 500
+
+
 # Health check endpoint
 
 @app.route('/api/health', methods=['GET'])
