@@ -48,6 +48,9 @@ class GPIOWrapper:
         self.pi_model = PI_MODEL
         self.gpio_handle = None
         self._mock_mode = False
+        self._callbacks = {}  # Store callbacks for lgpio
+        self._polling_thread = None
+        self._polling_active = False
 
         if self.pi_model == 'pi5':
             try:
@@ -146,16 +149,25 @@ class GPIOWrapper:
             return
 
         if self.library_name == 'lgpio':
-            # lgpio uses different event system
-            # Store callback for manual polling or use alerts
-            if callback:
-                # Set up alert callback
-                def lgpio_callback(chip, pin, level, tick):
-                    callback(pin)
+            # lgpio doesn't have built-in event detection like RPi.GPIO
+            # We'll use a polling approach with callbacks stored
+            import threading
+            import time
 
-                self.gpio_lib.gpio_claim_alert(self.gpio_handle, pin,
-                                               self.gpio_lib.BOTH_EDGES)
-                # Note: lgpio callbacks work differently, may need threading
+            if callback:
+                self._callbacks[pin] = {
+                    'callback': callback,
+                    'edge': edge,
+                    'last_state': self.gpio_lib.gpio_read(self.gpio_handle, pin),
+                    'last_call': 0,
+                    'bouncetime': (bouncetime / 1000.0) if bouncetime else 0.3  # Convert ms to seconds
+                }
+
+                # Start polling thread if not already running
+                if not self._polling_active:
+                    self._polling_active = True
+                    self._polling_thread = threading.Thread(target=self._poll_gpio_events, daemon=True)
+                    self._polling_thread.start()
         else:
             # RPi.GPIO
             edge_type = self.gpio_lib.BOTH
@@ -169,14 +181,50 @@ class GPIOWrapper:
             else:
                 self.gpio_lib.add_event_detect(pin, edge_type, callback=callback)
 
+    def _poll_gpio_events(self):
+        """Poll GPIO pins for events (lgpio only)."""
+        import time
+
+        while self._polling_active:
+            current_time = time.time()
+
+            for pin, data in list(self._callbacks.items()):
+                try:
+                    current_state = self.gpio_lib.gpio_read(self.gpio_handle, pin)
+                    last_state = data['last_state']
+
+                    # Check for edge
+                    edge_detected = False
+                    if data['edge'] == self.FALLING and last_state == 1 and current_state == 0:
+                        edge_detected = True
+                    elif data['edge'] == self.RISING and last_state == 0 and current_state == 1:
+                        edge_detected = True
+                    elif data['edge'] == self.BOTH and current_state != last_state:
+                        edge_detected = True
+
+                    # Trigger callback if edge detected and debounce time passed
+                    if edge_detected and (current_time - data['last_call']) > data['bouncetime']:
+                        data['callback'](pin)
+                        data['last_call'] = current_time
+
+                    data['last_state'] = current_state
+                except:
+                    pass
+
+            time.sleep(0.01)  # Poll every 10ms
+
     def remove_event_detect(self, pin):
         """Remove edge detection from a pin."""
         if self._mock_mode:
             return
 
         if self.library_name == 'lgpio':
-            # lgpio cleanup
-            pass
+            # Remove callback
+            if pin in self._callbacks:
+                del self._callbacks[pin]
+            # Stop polling if no more callbacks
+            if not self._callbacks:
+                self._polling_active = False
         else:
             self.gpio_lib.remove_event_detect(pin)
 
@@ -186,6 +234,11 @@ class GPIOWrapper:
             return
 
         if self.library_name == 'lgpio':
+            # Stop polling
+            self._polling_active = False
+            if self._polling_thread:
+                self._polling_thread.join(timeout=1.0)
+
             if self.gpio_handle is not None:
                 if pin is not None:
                     self.gpio_lib.gpio_free(self.gpio_handle, pin)
