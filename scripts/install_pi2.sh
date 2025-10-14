@@ -77,8 +77,17 @@ detect_platform() {
     if grep -q "Raspberry Pi" /proc/cpuinfo; then
         PI_MODEL=$(grep "Model" /proc/cpuinfo | cut -d: -f2 | xargs)
         print_success "Detected: $PI_MODEL"
+
+        # Detect Pi 5 specifically (uses RP1 GPIO chip)
+        if echo "$PI_MODEL" | grep -qi "Raspberry Pi 5"; then
+            IS_PI5=true
+            print_warning "Pi 5 detected - will use lgpio instead of RPi.GPIO"
+        else
+            IS_PI5=false
+        fi
     elif grep -q "BCM" /proc/cpuinfo; then
         print_success "Detected: Raspberry Pi (BCM processor)"
+        IS_PI5=false
     else
         print_error "This does not appear to be a Raspberry Pi"
         print_error "This script is designed for Raspberry Pi only"
@@ -179,11 +188,24 @@ install_python_packages() {
     else
         print_warning "requirements.txt not found, installing core packages manually..."
 
-        # Install core packages
-        pip3 install pygame Flask Flask-CORS numpy RPi.GPIO
+        # Install core packages (without GPIO library)
+        pip3 install pygame Flask Flask-CORS numpy
         check_error "Failed to install core Python packages"
 
         print_success "Core Python packages installed"
+    fi
+
+    # Install GPIO library based on Pi model
+    if [ "$IS_PI5" = true ]; then
+        print_info "Installing lgpio for Pi 5..."
+        sudo apt-get install -y python3-lgpio python3-rpi-lgpio
+        check_error "Failed to install lgpio"
+        print_success "lgpio installed for Pi 5"
+    else
+        print_info "Installing RPi.GPIO for Pi 3/4..."
+        pip3 install RPi.GPIO
+        check_error "Failed to install RPi.GPIO"
+        print_success "RPi.GPIO installed"
     fi
 }
 
